@@ -3,635 +3,285 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ACE Music Studio • AI Song Creator</title>
+    <title>AceMusic AI | Studio Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.0/css/all.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
-        
-        :root {
-            --primary: #22c55e;
+        body { background-color: #0f172a; color: #f8fafc; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        
-        body {
-            font-family: 'Inter', system-ui, sans-serif;
+        .gradient-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            transition: all 0.3s ease;
         }
-        
-        .logo-font {
-            font-family: 'Space Grotesk', sans-serif;
+        .gradient-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.4);
         }
-
-        .waveform {
-            animation: waveform 1.5s infinite ease-in-out;
-        }
-
-        @keyframes waveform {
-            0%, 100% { height: 8px; }
-            50% { height: 32px; }
-        }
-
-        .glass {
-            background: rgba(255,255,255,0.05);
-            backdrop-filter: blur(20px);
-        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
     </style>
 </head>
-<body class="bg-zinc-950 text-white min-h-screen">
-    <div class="flex h-screen">
-        <!-- Sidebar: Library / Previous Sessions -->
-        <div class="w-80 bg-zinc-900 border-r border-zinc-800 flex flex-col">
-            <div class="p-6 border-b border-zinc-800">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 bg-emerald-500 rounded-2xl flex items-center justify-center text-2xl">🎵</div>
-                    <div>
-                        <h1 class="logo-font text-3xl font-semibold tracking-tighter">ACE Music</h1>
-                        <p class="text-emerald-400 text-xs tracking-[2px]">STUDIO</p>
-                    </div>
-                </div>
-            </div>
+<body class="min-h-screen p-4 md:p-8">
 
-            <div class="p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-semibold flex items-center gap-2">
-                        <i class="fa-solid fa-history"></i>
-                        Library
+    <div class="max-w-6xl mx-auto">
+        <header class="flex justify-between items-center mb-10">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-white">AceMusic <span class="text-indigo-400">Studio</span></h1>
+                <p class="text-slate-400">Professional AI Composition Suite</p>
+            </div>
+            <div id="connection-status" class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-xs border border-slate-700">
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-green-500"></span> <span id="status-text">API Online</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <section class="lg:col-span-1 space-y-6">
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-sliders-h text-indigo-400"></i> Configuration
                     </h2>
-                    <button onclick="clearHistory()" 
-                            class="text-xs px-3 py-1 bg-zinc-800 hover:bg-red-950 text-red-400 rounded-xl flex items-center gap-1 transition">
-                        <i class="fa-solid fa-trash"></i> Clear
-                    </button>
-                </div>
-                
-                <div id="history-list" class="space-y-3 overflow-y-auto pr-2 custom-scroll" style="max-height: calc(100vh - 280px);">
-                    <!-- Populated by JS -->
-                </div>
-            </div>
-
-            <div class="mt-auto p-6 border-t border-zinc-800 text-xs text-zinc-500">
-                <div class="flex items-center gap-2 mb-4">
-                    <div class="flex-1 h-px bg-zinc-800"></div>
-                    <span>PRO TIP</span>
-                    <div class="flex-1 h-px bg-zinc-800"></div>
-                </div>
-                <p class="leading-relaxed">All songs are generated with the official ACE-Step 1.5 cloud API.<br>Get your free key at <a href="https://acemusic.ai/api-key" target="_blank" class="text-emerald-400 hover:underline">acemusic.ai</a></p>
-            </div>
-        </div>
-
-        <!-- Main Content -->
-        <div class="flex-1 flex flex-col">
-            <!-- Top Bar -->
-            <div class="bg-zinc-900 border-b border-zinc-800 px-8 py-5 flex items-center justify-between">
-                <div class="flex items-center gap-8">
-                    <div onclick="switchTab(0)" id="tab-0" 
-                         class="tab-button px-6 py-2 rounded-3xl text-sm font-medium cursor-pointer bg-emerald-500 text-black flex items-center gap-2 active">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        CREATE NEW SONG
-                    </div>
-                    <div onclick="switchTab(1)" id="tab-1"
-                         class="tab-button px-6 py-2 rounded-3xl text-sm font-medium cursor-pointer hover:bg-zinc-800 flex items-center gap-2">
-                        <i class="fa-solid fa-sliders"></i>
-                        ADVANCED SETTINGS
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-4">
-                    <div class="flex items-center gap-3 bg-zinc-800 rounded-3xl px-5 py-2 text-sm">
-                        <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                        <span id="status-text" class="text-emerald-400 font-medium">Ready • Cloud Connected</span>
-                    </div>
                     
-                    <!-- API Key -->
-                    <div onclick="showApiKeyModal()" 
-                         class="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 transition px-5 py-2 rounded-3xl cursor-pointer">
-                        <i class="fa-solid fa-key"></i>
-                        <span id="key-status" class="text-sm font-medium">API Key</span>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Prompt / Description</label>
+                            <input type="text" id="prompt" placeholder="e.g. Upbeat 80s synthwave with a heavy bass" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Song Style</label>
+                            <select id="genre" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="lofi">Lofi Hip Hop</option>
+                                <option value="synthwave">80s Synthwave</option>
+                                <option value="cinematic">Cinematic Orchestral</option>
+                                <option value="techno">Industrial Techno</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-1">Duration (Seconds)</label>
+                            <input type="number" id="duration" value="30" min="10" max="600" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white outline-none">
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="thinking" checked class="w-4 h-4 accent-indigo-500">
+                            <label for="thinking" class="text-sm text-slate-300">Enable "Thinking" (Higher Quality)</label>
+                        </div>
+
+                        <button id="generate-btn" class="w-full gradient-btn text-white font-bold py-3 rounded-xl mt-4 flex items-center justify-center gap-2 disabled:opacity-50">
+                            <i class="fas fa-magic"></i> Generate Track
+                        </button>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Form Area -->
-            <div class="flex-1 p-10 overflow-auto" id="main-content">
-                <!-- CREATE TAB -->
-                <div id="create-tab">
-                    <div class="max-w-3xl mx-auto">
-                        <h2 class="text-5xl font-semibold logo-font tracking-tighter mb-2">Create a Custom Song</h2>
-                        <p class="text-zinc-400 mb-10">Describe your vision. ACE-Step 1.5 will generate studio-quality music in seconds.</p>
+            <section class="lg:col-span-2 space-y-6">
+                <div id="preview-container" class="glass-panel p-8 rounded-2xl flex flex-col items-center justify-center min-h-[300px] text-center border-dashed border-2 border-slate-700">
+                    <div id="idle-state">
+                        <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-music text-slate-600 text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-medium">Ready to Compose</h3>
+                        <p class="text-slate-500 text-sm max-w-xs">Enter a prompt and hit generate to create your AI masterpiece.</p>
+                    </div>
 
-                        <div class="glass border border-zinc-700 rounded-3xl p-8">
-                            <!-- Prompt -->
-                            <div class="mb-8">
-                                <label class="block text-sm font-medium text-zinc-400 mb-2">SONG DESCRIPTION / PROMPT</label>
-                                <textarea id="prompt" rows="3"
-                                    class="w-full bg-zinc-900 border border-zinc-700 focus:border-emerald-500 rounded-2xl px-6 py-5 text-lg resize-none"
-                                    placeholder="A dreamy lo-fi hip-hop track with soft piano, vinyl crackle, and mellow female vocals at sunset..."></textarea>
-                            </div>
+                    <div id="loading-state" class="hidden">
+                        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500 mx-auto mb-4"></div>
+                        <p class="text-indigo-400 font-medium animate-pulse" id="loading-text">Submitting task...</p>
+                        <p class="text-slate-500 text-xs mt-2">This may take 30-60 seconds depending on duration.</p>
+                    </div>
 
-                            <!-- Lyrics -->
-                            <div class="mb-8">
-                                <label class="block text-sm font-medium text-zinc-400 mb-2 flex items-center gap-2">
-                                    LYRICS (OPTIONAL)
-                                    <span class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded">English by default</span>
-                                </label>
-                                <textarea id="lyrics" rows="4"
-                                    class="w-full bg-zinc-900 border border-zinc-700 focus:border-emerald-500 rounded-2xl px-6 py-5 text-sm font-mono"
-                                    placeholder="[Verse 1]\nUnder neon lights we dance...\n"></textarea>
-                            </div>
-
-                            <!-- Quick Settings -->
-                            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                <div>
-                                    <label class="block text-xs text-zinc-400 mb-1">DURATION (seconds)</label>
-                                    <div class="relative">
-                                        <input type="range" id="duration" min="10" max="300" value="120" 
-                                               class="w-full accent-emerald-500">
-                                        <div class="flex justify-between text-xs text-zinc-500 mt-1">
-                                            <span>10s</span>
-                                            <span id="duration-val" class="font-mono font-semibold text-emerald-400">120</span>
-                                            <span>300s</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs text-zinc-400 mb-1">BPM</label>
-                                    <input type="number" id="bpm" value="95" 
-                                           class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-4 text-center font-mono text-2xl focus:border-emerald-500">
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs text-zinc-400 mb-1">KEY</label>
-                                    <select id="key_scale" 
-                                            class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-4 text-lg">
-                                        <option value="">Auto</option>
-                                        <option value="C Major">C Major</option>
-                                        <option value="A Minor">A Minor</option>
-                                        <option value="G Major">G Major</option>
-                                        <option value="F Major">F Major</option>
-                                        <option value="D Minor">D Minor</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs text-zinc-400 mb-1">LANGUAGE</label>
-                                    <select id="vocal_language" 
-                                            class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-5 py-4 text-lg">
-                                        <option value="en">English</option>
-                                        <option value="zh">中文</option>
-                                        <option value="ja">日本語</option>
-                                        <option value="es">Español</option>
-                                        <option value="fr">Français</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Generate Button -->
-                            <button onclick="generateSong()"
-                                    id="generate-btn"
-                                    class="mt-10 w-full h-16 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-600 hover:to-teal-500 transition-all text-black font-semibold text-2xl rounded-3xl flex items-center justify-center gap-3 shadow-2xl shadow-emerald-500/30">
-                                <i class="fa-solid fa-sparkles"></i>
-                                GENERATE SONG
+                    <div id="player-state" class="hidden w-full">
+                        <h3 id="current-title" class="text-2xl font-bold mb-2 text-white">New Composition</h3>
+                        <p id="current-meta" class="text-slate-400 text-sm mb-6 uppercase tracking-wider">Loading details...</p>
+                        <audio id="audio-player" controls class="w-full mb-4 accent-indigo-500"></audio>
+                        <div class="flex justify-center gap-4">
+                            <button onclick="downloadTrack()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors">
+                                <i class="fas fa-download"></i> Download MP3
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- ADVANCED TAB (hidden initially) -->
-                <div id="advanced-tab" class="hidden max-w-3xl mx-auto">
-                    <h2 class="text-4xl font-semibold mb-8">Advanced Controls</h2>
-                    <div class="glass border border-zinc-700 rounded-3xl p-8 space-y-8">
-                        <!-- More params here if needed -->
-                        <div class="grid grid-cols-2 gap-8">
-                            <div>
-                                <label class="text-xs text-zinc-400">Inference Steps (Turbo = faster)</label>
-                                <input type="range" id="inference_steps" min="1" max="20" value="8" class="w-full accent-emerald-500">
-                                <div class="text-center text-3xl font-mono text-emerald-400" id="steps-val">8</div>
-                            </div>
-                            <div>
-                                <label class="text-xs text-zinc-400">Seed (-1 = random)</label>
-                                <input type="number" id="seed" value="-1" 
-                                       class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl px-6 py-4 text-center font-mono text-xl">
-                            </div>
-                        </div>
-                        <p class="text-xs text-zinc-500 text-center">Pro tip: Leave most settings on default for best results. The model is tuned for magic.</p>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Session History</h2>
+                        <button onclick="clearHistory()" class="text-xs text-slate-500 hover:text-red-400 transition-colors">Clear All</button>
                     </div>
+                    <div id="history-list" class="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar pr-2"></div>
                 </div>
-            </div>
-
-            <!-- Player Area (appears after generation) -->
-            <div id="player-area" class="hidden bg-zinc-900 border-t border-zinc-700 p-6">
-                <div class="max-w-3xl mx-auto">
-                    <div class="flex items-center gap-6">
-                        <!-- Album art placeholder -->
-                        <div id="album-art" 
-                             class="w-24 h-24 bg-gradient-to-br from-purple-500 to-emerald-500 rounded-3xl flex items-center justify-center text-6xl shadow-inner flex-shrink-0">
-                            🎧
-                        </div>
-                        
-                        <div class="flex-1">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h3 id="now-playing-title" class="font-semibold text-xl">Untitled Track</h3>
-                                    <p id="now-playing-prompt" class="text-sm text-zinc-400 line-clamp-1"></p>
-                                </div>
-                                <button onclick="downloadCurrentAudio()" 
-                                        class="flex items-center gap-2 text-xs px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl">
-                                    <i class="fa-solid fa-download"></i>
-                                    <span>DOWNLOAD MP3</span>
-                                </button>
-                            </div>
-                            
-                            <audio id="audio-player" controls class="w-full mt-6 accent-emerald-500"></audio>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- API Key Modal -->
-    <div id="api-modal" onclick="if(event.target.id==='api-modal') hideApiKeyModal()" 
-         class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-        <div onclick="event.stopImmediatePropagation()" 
-             class="bg-zinc-900 rounded-3xl max-w-md w-full mx-4 p-8">
-            <h3 class="text-2xl font-semibold mb-6">Enter your ACE API Key</h3>
-            <input id="api-key-input" type="password" placeholder="sk-••••••••••••••••"
-                   class="w-full bg-zinc-800 border border-zinc-700 focus:border-emerald-500 rounded-2xl px-6 py-5 text-lg mb-6">
-            <div class="flex gap-4">
-                <button onclick="saveApiKey()" 
-                        class="flex-1 bg-emerald-500 text-black font-semibold py-4 rounded-2xl">Save Key</button>
-                <button onclick="hideApiKeyModal()" 
-                        class="flex-1 bg-zinc-800 hover:bg-zinc-700 font-medium py-4 rounded-2xl">Cancel</button>
-            </div>
-            <p class="text-xs text-zinc-500 mt-6 text-center">
-                Free keys available at <a href="https://acemusic.ai/api-key" target="_blank" class="text-emerald-400">acemusic.ai/api-key</a>
-            </p>
+            </section>
         </div>
     </div>
 
     <script>
-        // Tailwind script
-        function initTailwind() {
-            tailwind.config = {
-                content: [],
-                theme: {
-                    extend: {}
-                }
-            }
-        }
-        initTailwind()
+        // Use your provided API settings
+        const API_BASE = "http://localhost:8001"; // Updated to match default API server port
+        const API_KEY = "7497103ffc8048778fe91fc36ea9e9d0"; 
 
-        // Global variables
-        let apiKey = localStorage.getItem('ace_api_key') || ''
-        let currentAudioBlobUrl = null
-        let history = JSON.parse(localStorage.getItem('ace_history') || '[]')
-        let currentTaskId = null
-        let pollInterval = null
-        let currentResult = null
+        let trackHistory = JSON.parse(localStorage.getItem('ace_music_history')) || [];
 
-        const BASE_URL = 'https://api.acemusic.ai'
+        document.addEventListener('DOMContentLoaded', renderHistory);
 
-        // Update key status
-        function updateKeyStatus() {
-            const el = document.getElementById('key-status')
-            if (apiKey) {
-                el.innerHTML = `<span class="text-emerald-400">✓ Connected</span>`
-                el.classList.add('text-emerald-400')
-            } else {
-                el.textContent = 'Set API Key'
-                el.classList.remove('text-emerald-400')
-            }
-        }
+        const generateBtn = document.getElementById('generate-btn');
+        const audioPlayer = document.getElementById('audio-player');
 
-        function showApiKeyModal() {
-            document.getElementById('api-modal').classList.remove('hidden')
-            document.getElementById('api-key-input').value = apiKey
-            document.getElementById('api-key-input').focus()
-        }
-
-        function hideApiKeyModal() {
-            document.getElementById('api-modal').classList.add('hidden')
-        }
-
-        function saveApiKey() {
-            apiKey = document.getElementById('api-key-input').value.trim()
-            localStorage.setItem('ace_api_key', apiKey)
-            updateKeyStatus()
-            hideApiKeyModal()
-        }
-
-        // Render history
-        function renderHistory() {
-            const container = document.getElementById('history-list')
-            container.innerHTML = ''
-            
-            if (history.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-12 text-zinc-500">
-                        <i class="fa-solid fa-music text-4xl mb-4 opacity-30"></i>
-                        <p class="text-sm">No songs yet.<br>Generate your first one!</p>
-                    </div>
-                `
-                return
-            }
-
-            history.forEach((song, index) => {
-                const div = document.createElement('div')
-                div.className = `bg-zinc-800 rounded-3xl p-5 cursor-pointer hover:bg-zinc-700 transition group`
-                div.innerHTML = `
-                    <div class="flex gap-4">
-                        <div class="w-12 h-12 bg-zinc-700 rounded-2xl flex-shrink-0 flex items-center justify-center text-2xl">🎵</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-medium text-sm line-clamp-2 group-hover:text-emerald-400 transition">${song.prompt.substring(0, 85)}${song.prompt.length > 85 ? '...' : ''}</p>
-                            <div class="flex items-center gap-3 text-[10px] text-zinc-500 mt-3">
-                                <span>${new Date(song.timestamp).toLocaleDateString([], {month:'short', day:'numeric'})}</span>
-                                <span class="font-mono">${song.duration}s</span>
-                            </div>
-                        </div>
-                    </div>
-                `
-                div.onclick = () => loadFromHistory(index)
-                container.appendChild(div)
-            })
-        }
-
-        function loadFromHistory(index) {
-            const song = history[index]
-            document.getElementById('prompt').value = song.prompt
-            document.getElementById('lyrics').value = song.lyrics || ''
-            document.getElementById('duration').value = song.duration
-            document.getElementById('duration-val').textContent = song.duration
-            document.getElementById('bpm').value = song.bpm || 95
-            document.getElementById('key_scale').value = song.key_scale || ''
-            document.getElementById('vocal_language').value = song.vocal_language || 'en'
-            
-            // Switch to create tab
-            switchTab(0)
-            
-            // Auto generate again
-            setTimeout(() => {
-                generateSong()
-            }, 300)
-        }
-
-        function addToHistory(prompt, lyrics, duration, bpm, key_scale, vocal_language) {
-            history.unshift({
-                timestamp: Date.now(),
-                prompt,
-                lyrics,
-                duration,
-                bpm,
-                key_scale,
-                vocal_language
-            })
-            
-            // Keep only last 12
-            if (history.length > 12) history.pop()
-            
-            localStorage.setItem('ace_history', JSON.stringify(history))
-            renderHistory()
-        }
-
-        function clearHistory() {
-            if (confirm('Clear entire library?')) {
-                history = []
-                localStorage.setItem('ace_history', '[]')
-                renderHistory()
-            }
-        }
-
-        // Duration slider live update
-        function setupSliders() {
-            const durationSlider = document.getElementById('duration')
-            const durationVal = document.getElementById('duration-val')
-            
-            durationSlider.addEventListener('input', () => {
-                durationVal.textContent = durationSlider.value
-            })
-            
-            // Steps slider
-            const stepsSlider = document.getElementById('inference_steps')
-            const stepsVal = document.getElementById('steps-val')
-            if (stepsSlider) {
-                stepsSlider.addEventListener('input', () => {
-                    stepsVal.textContent = stepsSlider.value
-                })
-            }
-        }
-
-        // Tab switching
-        function switchTab(tab) {
-            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active', 'bg-emerald-500', 'text-black'))
-            document.getElementById(`tab-${tab}`).classList.add('active', 'bg-emerald-500', 'text-black')
-            
-            if (tab === 0) {
-                document.getElementById('create-tab').classList.remove('hidden')
-                document.getElementById('advanced-tab').classList.add('hidden')
-            } else {
-                document.getElementById('create-tab').classList.add('hidden')
-                document.getElementById('advanced-tab').classList.remove('hidden')
-            }
-        }
-
-        // Main generate function
-        async function generateSong() {
-            if (!apiKey) {
-                alert("Please set your free ACE API key first!")
-                showApiKeyModal()
-                return
-            }
-
-            const prompt = document.getElementById('prompt').value.trim()
-            if (!prompt) {
-                alert("Please enter a song description!")
-                return
-            }
-
-            const btn = document.getElementById('generate-btn')
-            const originalText = btn.innerHTML
-            btn.disabled = true
-            btn.innerHTML = `
-                <svg class="animate-spin h-7 w-7 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
-            `
-
-            // Collect settings
+        generateBtn.addEventListener('click', async () => {
+            const prompt = document.getElementById('prompt').value || "A beautiful song";
             const settings = {
-                task_type: "text2music",
-                prompt: prompt,
-                lyrics: document.getElementById('lyrics').value.trim(),
-                audio_duration: parseFloat(document.getElementById('duration').value),
-                bpm: parseInt(document.getElementById('bpm').value) || null,
-                key_scale: document.getElementById('key_scale').value || null,
-                vocal_language: document.getElementById('vocal_language').value,
-                inference_steps: parseInt(document.getElementById('inference_steps') ? document.getElementById('inference_steps').value : 8),
-                seed: parseInt(document.getElementById('seed') ? document.getElementById('seed').value : -1),
-                use_random_seed: parseInt(document.getElementById('seed') ? document.getElementById('seed').value : -1) === -1,
-                audio_format: "mp3",
-                thinking: false,
-                ai_token: apiKey   // Cloud API key
-            }
+                prompt: `${document.getElementById('genre').value}: ${prompt}`,
+                audio_duration: parseInt(document.getElementById('duration').value),
+                thinking: document.getElementById('thinking').checked,
+                audio_format: "mp3"
+            };
+
+            setUIState('loading');
+            updateLoadingText("Queuing your track...");
 
             try {
-                // Step 1: Release task
-                const releaseRes = await fetch(`${BASE_URL}/release_task`, {
+                // 1. Release Task
+                const releaseRes = await fetch(`${API_BASE}/release_task`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
                     },
                     body: JSON.stringify(settings)
-                })
+                });
 
-                const releaseData = await releaseRes.json()
-                
-                if (releaseData.code !== 200) {
-                    throw new Error(releaseData.error || "Failed to start generation")
-                }
+                if (!releaseRes.ok) throw new Error('Failed to release task');
+                const releaseData = await releaseRes.json();
+                const taskId = releaseData.data.task_id;
 
-                currentTaskId = releaseData.data.task_id
-                
-                // Start polling
-                startPolling()
+                // 2. Start Polling
+                pollTaskStatus(taskId, settings);
 
-            } catch (err) {
-                console.error(err)
-                alert("Generation failed: " + err.message)
-                resetButton()
+            } catch (error) {
+                console.error("API error:", error);
+                alert("Generation failed. Is your local ACE-Step server running?");
+                setUIState('idle');
             }
-        }
+        });
 
-        function startPolling() {
-            let attempts = 0
-            const maxAttempts = 120 // ~4 minutes
-            
-            pollInterval = setInterval(async () => {
-                attempts++
-                if (attempts > maxAttempts) {
-                    clearInterval(pollInterval)
-                    alert("Generation timed out.")
-                    resetButton()
-                    return
-                }
-
+        async function pollTaskStatus(taskId, originalSettings) {
+            const pollInterval = setInterval(async () => {
                 try {
-                    const pollRes = await fetch(`${BASE_URL}/query_result`, {
+                    const queryRes = await fetch(`${API_BASE}/query_result`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            task_id_list: [currentTaskId],
-                            ai_token: apiKey
-                        })
-                    })
+                        body: JSON.stringify({ task_id_list: [taskId] })
+                    });
 
-                    const pollData = await pollRes.json()
+                    const queryData = await queryRes.json();
+                    const task = queryData.data[0];
 
-                    if (pollData.code === 200 && pollData.data && pollData.data.length > 0) {
-                        const task = pollData.data[0]
+                    if (task.status === 1) { // Success
+                        clearInterval(pollInterval);
+                        const resultParsed = JSON.parse(task.result)[0];
                         
-                        if (task.status === 1) { // Success
-                            clearInterval(pollInterval)
-                            handleSuccess(task)
-                        } else if (task.status === 2) {
-                            clearInterval(pollInterval)
-                            alert("Generation failed on server.")
-                            resetButton()
-                        }
+                        // Handle relative pathing from API
+                        const audioUrl = resultParsed.file.startsWith('http') 
+                            ? resultParsed.file 
+                            : `${API_BASE}${resultParsed.file}`;
+
+                        const newTrack = {
+                            id: taskId,
+                            url: audioUrl,
+                            title: originalSettings.prompt.substring(0, 30) + "...",
+                            genre: originalSettings.prompt.split(':')[0],
+                            timestamp: new Date().toLocaleString()
+                        };
+
+                        saveTrack(newTrack);
+                        loadTrackToPlayer(newTrack);
+                    } else if (task.status === 2) { // Failed
+                        clearInterval(pollInterval);
+                        alert("AI Engine reported a failure during generation.");
+                        setUIState('idle');
+                    } else {
+                        updateLoadingText("Synthesizing audio codes...");
                     }
-                } catch(e) {
-                    console.log("Polling error", e)
+                } catch (e) {
+                    console.error("Polling error:", e);
+                    clearInterval(pollInterval);
+                    setUIState('idle');
                 }
-            }, 2500)
+            }, 3000); // Check every 3 seconds
         }
 
-        async function handleSuccess(task) {
-            resetButton()
-            
-            // Parse result
-            let resultObj = {}
-            try {
-                resultObj = typeof task.result === 'string' ? JSON.parse(task.result) : task.result
-            } catch(e) {}
-            
-            const filePath = resultObj.file || resultObj[0]?.file
-            if (!filePath) {
-                alert("No audio file returned")
-                return
+        function saveTrack(track) {
+            trackHistory.unshift(track);
+            localStorage.setItem('ace_music_history', JSON.stringify(trackHistory));
+            renderHistory();
+        }
+
+        function loadTrackToPlayer(track) {
+            setUIState('player');
+            document.getElementById('current-title').innerText = "Composition Ready";
+            document.getElementById('current-meta').innerText = `${track.genre} • Created ${track.timestamp}`;
+            audioPlayer.src = track.url;
+            audioPlayer.play();
+        }
+
+        function updateLoadingText(text) {
+            document.getElementById('loading-text').innerText = text;
+        }
+
+        function setUIState(state) {
+            ['idle', 'loading', 'player'].forEach(s => 
+                document.getElementById(`${s}-state`).classList.toggle('hidden', s !== state)
+            );
+            generateBtn.disabled = (state === 'loading');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            if (trackHistory.length === 0) {
+                container.innerHTML = `<p class="text-slate-600 text-sm text-center py-4 italic">No previous sessions found</p>`;
+                return;
             }
-
-            // Fetch audio
-            const audioUrl = `${BASE_URL}${filePath.startsWith('/') ? '' : '/'}${filePath}`
-            
-            const audioRes = await fetch(audioUrl, {
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`
-                }
-            })
-            
-            const audioBlob = await audioRes.blob()
-            currentAudioBlobUrl = URL.createObjectURL(audioBlob)
-
-            // Show player
-            document.getElementById('player-area').classList.remove('hidden')
-            const audioEl = document.getElementById('audio-player')
-            audioEl.src = currentAudioBlobUrl
-            audioEl.play()
-
-            // Update titles
-            document.getElementById('now-playing-title').textContent = "ACE-Step Track"
-            document.getElementById('now-playing-prompt').textContent = document.getElementById('prompt').value.substring(0, 70) + "..."
-
-            // Save to history
-            addToHistory(
-                document.getElementById('prompt').value,
-                document.getElementById('lyrics').value,
-                parseFloat(document.getElementById('duration').value),
-                parseInt(document.getElementById('bpm').value),
-                document.getElementById('key_scale').value,
-                document.getElementById('vocal_language').value
-            )
-            
-            currentResult = { audioBlobUrl: currentAudioBlobUrl, prompt: document.getElementById('prompt').value }
+            container.innerHTML = trackHistory.map(track => `
+                <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-indigo-500/50 transition-all cursor-pointer group" onclick="playFromHistory('${track.id}')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-500/20 rounded-lg flex items-center justify-center text-indigo-400">
+                            <i class="fas fa-play text-xs group-hover:scale-125 transition-transform"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-medium text-white truncate w-40">${track.title}</div>
+                            <div class="text-[10px] text-slate-500 uppercase">${track.genre} • ${track.timestamp}</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-700 group-hover:text-indigo-400"></i>
+                </div>
+            `).join('');
         }
 
-        function downloadCurrentAudio() {
-            if (!currentAudioBlobUrl) return
-            const a = document.createElement('a')
-            a.href = currentAudioBlobUrl
-            a.download = `ace-song-${Date.now()}.mp3`
-            a.click()
+        function playFromHistory(id) {
+            const track = trackHistory.find(t => t.id === id);
+            if (track) loadTrackToPlayer(track);
         }
 
-        function resetButton() {
-            const btn = document.getElementById('generate-btn')
-            btn.disabled = false
-            btn.innerHTML = `
-                <i class="fa-solid fa-sparkles"></i>
-                GENERATE SONG
-            `
-        }
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-            if (e.metaKey && e.key === 'k') {
-                e.preventDefault()
-                showApiKeyModal()
+        function clearHistory() {
+            if(confirm('Clear all saved tracks?')) {
+                trackHistory = [];
+                localStorage.removeItem('ace_music_history');
+                renderHistory();
+                setUIState('idle');
             }
-        })
+        }
 
-        // Init everything
-        window.onload = function() {
-            updateKeyStatus()
-            renderHistory()
-            setupSliders()
-            switchTab(0)
-            
-            // Demo prompt
-            if (!document.getElementById('prompt').value) {
-                document.getElementById('prompt').value = "Chill synthwave track with retro 80s drums, warm pads, and a catchy bassline"
+        function downloadTrack() {
+            if (audioPlayer.src) {
+                const link = document.createElement('a');
+                link.href = audioPlayer.src;
+                link.download = `AceMusic-${Date.now()}.mp3`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
             }
-            
-            console.log('%cACE Music Studio ready • Connected to https://api.acemusic.ai', 'color:#22c55e; font-family:monospace')
         }
     </script>
 </body>
